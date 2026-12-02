@@ -38,8 +38,8 @@ type ProjectItemsResponse = {
         projectV2: {
             items: {
                 pageInfo: {
-                    endCursor: string | null
-                    hasNextPage: boolean
+                    startCursor: string | null
+                    hasPreviousPage: boolean
                 }
                 nodes: ProjectIntakeItem[]
             }
@@ -71,21 +71,23 @@ export function wasPlacedBySync(item: ProjectIntakeItem, intakeStatus: string, s
     return delta >= 0 && delta <= SYNC_WINDOW_MS;
 }
 
+/**
+ * Pages backwards from the newest item. Without a `query` filter the API also
+ * returns items whose content the token cannot read (private or other-org repos).
+ */
 export async function getRecentProjectItems(toolkit: Toolkit, projectNumber: number, since: Date, organization: string = "shopware"): Promise<ProjectIntakeItem[]> {
     const items: ProjectIntakeItem[] = [];
-    // The project filter only has day precision; the exact cut-off is applied below.
-    const filter = `updated:>=${since.toISOString().slice(0, 10)}`;
     let cursor: string | null = null;
 
     while (true) {
         const res: ProjectItemsResponse = await toolkit.github.graphql<ProjectItemsResponse>(/* GraphQL */ `
-            query getRecentProjectItems($organization: String!, $number: Int!, $filter: String!, $cursor: String) {
+            query getRecentProjectItems($organization: String!, $number: Int!, $cursor: String) {
                 organization(login: $organization) {
                     projectV2(number: $number) {
-                        items(first: 100, after: $cursor, query: $filter) {
+                        items(last: 50, before: $cursor) {
                             pageInfo {
-                                endCursor
-                                hasNextPage
+                                startCursor
+                                hasPreviousPage
                             }
                             nodes {
                                 id
@@ -108,17 +110,18 @@ export async function getRecentProjectItems(toolkit: Toolkit, projectNumber: num
                 }
             }
         `,
-            { organization, number: projectNumber, filter, cursor }
+            { organization, number: projectNumber, cursor }
         );
 
         const page = res.organization.projectV2.items;
-        items.push(...page.nodes.filter(item => Date.parse(item.createdAt) >= since.getTime()));
+        const recent = page.nodes.filter(item => Date.parse(item.createdAt) >= since.getTime());
+        items.unshift(...recent);
 
-        if (!page.pageInfo.hasNextPage) {
+        if (!page.pageInfo.hasPreviousPage || recent.length < page.nodes.length) {
             break;
         }
 
-        cursor = page.pageInfo.endCursor;
+        cursor = page.pageInfo.startCursor;
     }
 
     return items;

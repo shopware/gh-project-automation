@@ -34,12 +34,12 @@ const projectInfoResponse = {
     },
 };
 
-function itemsResponse(nodes: ProjectIntakeItem[], hasNextPage = false) {
+function itemsResponse(nodes: ProjectIntakeItem[], hasPreviousPage = false) {
     return {
         organization: {
             projectV2: {
                 items: {
-                    pageInfo: { endCursor: "cursor", hasNextPage },
+                    pageInfo: { startCursor: "cursor", hasPreviousPage },
                     nodes,
                 },
             },
@@ -109,19 +109,35 @@ describe("resetProjectIntakeStatus", () => {
         });
     });
 
-    it("follows pagination", async () => {
+    it("pages backwards until it reaches items older than the lookback window", async () => {
         const now = Date.now();
         const toolkit = createMockToolkit();
         toolkit.github.graphql
             .mockResolvedValueOnce(projectInfoResponse)
-            .mockResolvedValueOnce(itemsResponse([item("a", new Date(now - 60 * 1000), "Backlog")], true))
-            .mockResolvedValueOnce(itemsResponse([item("b", new Date(now - 60 * 1000), "ToDo")]))
+            .mockResolvedValueOnce(itemsResponse([item("b", new Date(now - 60 * 1000), "ToDo")], true))
+            .mockResolvedValueOnce(itemsResponse([
+                item("old", new Date(now - 5 * 60 * 60 * 1000), "Backlog"),
+                item("a", new Date(now - 2 * 60 * 1000), "Backlog"),
+            ], true))
             .mockResolvedValue({});
 
         await resetProjectIntakeStatus(toolkit, { 27: "To Triage" }, 120);
 
+        expect(toolkit.github.graphql.mock.calls[1][1]).toMatchObject({ cursor: null });
         expect(toolkit.github.graphql.mock.calls[2][1]).toMatchObject({ cursor: "cursor" });
         expect(toolkit.github.graphql.mock.calls.slice(3).map(call => call[1].itemId)).toEqual(["a", "b"]);
+    });
+
+    it("handles items whose content the token cannot read", async () => {
+        const toolkit = createMockToolkit();
+        toolkit.github.graphql
+            .mockResolvedValueOnce(projectInfoResponse)
+            .mockResolvedValueOnce(itemsResponse([{ ...item("private", new Date(Date.now() - 60 * 1000), "Backlog"), content: null }]))
+            .mockResolvedValue({});
+
+        await resetProjectIntakeStatus(toolkit, { 27: "To Triage" }, 120);
+
+        expect(toolkit.github.graphql.mock.calls[2][1]).toMatchObject({ itemId: "private" });
     });
 
     it("does not write in dry run mode", async () => {

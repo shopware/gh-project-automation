@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.22.0](https://github.com/shopware/gh-project-automation/compare/v1.21.0...v1.22.0) (2026-12-03)
+
+
+### Features
+
+* reset new project items to the board's intake status ([#120](https://github.com/shopware/gh-project-automation/issues/120)) ([278d3c2](https://github.com/shopware/gh-project-automation/commit/278d3c26cb3ab336356e2057c1a66b83e676d1af))
+
+
+### Bug Fixes
+
+* find new project items from private repositories in the intake status reset ([#121](https://github.com/shopware/gh-project-automation/issues/121)) ([0573f3e](https://github.com/shopware/gh-project-automation/commit/0573f3e8a55f0640f05db500776e7bb0ac86fa07))
+* retry the stale pull request search on server errors ([#112](https://github.com/shopware/gh-project-automation/issues/112)) ([e6aef33](https://github.com/shopware/gh-project-automation/commit/e6aef33a05721afb9f4bf35f69601cd9a20a981b))
+
 ## [1.21.0](https://github.com/shopware/gh-project-automation/compare/v1.20.1...v1.21.0) (2026-11-10)
 
 

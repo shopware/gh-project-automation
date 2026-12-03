@@ -8,7 +8,6 @@ import { isDryRun } from "../util/dry_run";
  * the issue's own status (`Backlog`, `Todo`) right after they are added.
  */
 export const projectIntakeStatuses: Record<number, string> = {
-    17: "To Triage",
     21: "To be Refined",
     27: "To Triage",
     50: "Pending Refinement",

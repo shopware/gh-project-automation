@@ -8,4 +8,4 @@ Since GitHub's issue statuses, every new issue starts as `Backlog` (or `Todo` wh
 
 - Boards and their intake status: `projectIntakeStatuses` in `src/services/project_intake.ts`.
 - The workflow runs as a dry run unless the repository variable `PROJECT_INTAKE_DRY_RUN` is set to `false`.
-- Token: Octo-STS identity `ProjectIntakeStatus` in `shopware/.github` (`organization_projects: write`).
+- Token: Octo-STS identity `ProjectIntakeStatus` in `shopware/.github` (`organization_projects: write`, `issues: read` and `pull_requests: read` on all repos). The project API leaves out items whose content the token cannot read, so items from other orgs (e.g. `shopware-redstone`) are never seen. That is why Infra - PaaS (project 17) is not configured.

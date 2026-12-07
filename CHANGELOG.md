@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.1](https://github.com/shopware/gh-project-automation/compare/v1.22.0...v1.22.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* do not label Dependabot pull requests as external contributions ([#125](https://github.com/shopware/gh-project-automation/issues/125)) ([f6fbf8c](https://github.com/shopware/gh-project-automation/commit/f6fbf8c40da34c6a9290528f8b5546ecad034ba2))
+* only reset intake status when the issue status sync set it ([#123](https://github.com/shopware/gh-project-automation/issues/123)) ([1a168e1](https://github.com/shopware/gh-project-automation/commit/1a168e1f51398c9c0b0f3ec44d15355752005e85))
+
 ## [1.22.0](https://github.com/shopware/gh-project-automation/compare/v1.21.0...v1.22.0) (2026-12-03)
 
 

@@ -19,12 +19,21 @@ export const initialIssueStatuses = ["Backlog", "Todo"];
 /** The sync sets the status within a few seconds of the add; anything later was a deliberate move. */
 const SYNC_WINDOW_MS = 60 * 1000;
 
+/** Actor of the issue status sync in status change events. Board workflows use it too, but never set `Backlog`/`Todo` on add. */
+export const SYNC_ACTOR = "github-project-automation";
+
 export type ProjectIntakeItem = {
     id: string
     createdAt: string
     content: {
         number?: number
         url?: string
+        timelineItems?: {
+            nodes: {
+                actor: { login: string } | null
+                project: { number: number } | null
+            }[]
+        }
     } | null
     fieldValueByName: {
         name: string
@@ -48,9 +57,11 @@ type ProjectItemsResponse = {
 
 /**
  * Whether the item's status was set by the issue status sync when the item was
- * added, and has not been touched since.
+ * added, and has not been touched since. The timing alone can't tell the sync
+ * apart from a person moving the item within seconds, so the last status change
+ * on this board must come from the sync actor.
  */
-export function wasPlacedBySync(item: ProjectIntakeItem, intakeStatus: string, syncedStatuses: string[] = initialIssueStatuses): boolean {
+export function wasPlacedBySync(item: ProjectIntakeItem, intakeStatus: string, projectNumber: number, syncedStatuses: string[] = initialIssueStatuses): boolean {
     const status = item.fieldValueByName;
     if (!status) {
         return false;
@@ -66,13 +77,20 @@ export function wasPlacedBySync(item: ProjectIntakeItem, intakeStatus: string, s
     }
 
     const delta = Date.parse(status.updatedAt) - Date.parse(item.createdAt);
+    if (delta < 0 || delta > SYNC_WINDOW_MS) {
+        return false;
+    }
 
-    return delta >= 0 && delta <= SYNC_WINDOW_MS;
+    const lastChange = (item.content?.timelineItems?.nodes ?? [])
+        .filter(event => event.project?.number === projectNumber)
+        .at(-1);
+
+    return lastChange?.actor?.login === SYNC_ACTOR;
 }
 
 /**
- * Pages backwards from the newest item. Without a `query` filter the API also
- * returns items whose content the token cannot read (private or other-org repos).
+ * Pages backwards from the newest item. Items whose content the token cannot
+ * read (e.g. from other orgs) are not returned.
  */
 export async function getRecentProjectItems(toolkit: Toolkit, projectNumber: number, since: Date, organization: string = "shopware"): Promise<ProjectIntakeItem[]> {
     const items: ProjectIntakeItem[] = [];
@@ -95,6 +113,18 @@ export async function getRecentProjectItems(toolkit: Toolkit, projectNumber: num
                                     ... on Issue {
                                         number
                                         url
+                                        timelineItems(last: 10, itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT]) {
+                                            nodes {
+                                                ... on ProjectV2ItemStatusChangedEvent {
+                                                    actor {
+                                                        login
+                                                    }
+                                                    project {
+                                                        number
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 fieldValueByName(name: "Status") {
@@ -147,7 +177,7 @@ export async function resetProjectIntakeStatus(toolkit: Toolkit, projects: Recor
         }
 
         const items = await getRecentProjectItems(toolkit, projectNumber, since, organization);
-        const toReset = items.filter(item => wasPlacedBySync(item, intakeStatus));
+        const toReset = items.filter(item => wasPlacedBySync(item, intakeStatus, projectNumber));
 
         toolkit.core.info(`Project ${projectNumber} (${projectInfo.title}): ${items.length} item(s) added since ${since.toISOString()}, ${toReset.length} to reset to "${intakeStatus}".`);
 

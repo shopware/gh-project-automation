@@ -4,8 +4,12 @@ import { isDryRun } from "../util/dry_run";
 
 export const EXTERNAL_CONTRIBUTION_LABEL = "external-contribution";
 
-/** octo-sts apps open pull requests without holding a collaborator permission themselves. */
+/**
+ * Bots that open pull requests without holding a collaborator permission themselves.
+ * REST and webhook payloads carry Dependabot's node id in the legacy format.
+ */
 export const TRUSTED_BOT_NODE_IDS = [
+    "MDM6Qm90NDk2OTkzMzM=", // dependabot
     "BOT_kgDOCV3tAw", // octo-sts
     "BOT_kgDODjoiJw", // shopware-octo-sts-app
     "BOT_kgDODoqSag", // shopware-octo-sts-app-2

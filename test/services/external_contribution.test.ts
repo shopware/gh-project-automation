@@ -78,8 +78,11 @@ describe("labelExternalContribution", () => {
         expect(addLabels).not.toHaveBeenCalled();
     });
 
-    it("skips a trusted bot without asking for its permission", async () => {
-        const { toolkit, addLabels, getCollaboratorPermissionLevel } = toolkitFor({ pull_request: item([], "octo-sts[bot]", "BOT_kgDOCV3tAw") });
+    it.each([
+        ["octo-sts[bot]", "BOT_kgDOCV3tAw"],
+        ["dependabot[bot]", "MDM6Qm90NDk2OTkzMzM="],
+    ])("skips the trusted bot %s without asking for its permission", async (login, nodeId) => {
+        const { toolkit, addLabels, getCollaboratorPermissionLevel } = toolkitFor({ pull_request: item([], login, nodeId) });
 
         expect(await labelExternalContribution(toolkit)).toBe(false);
         expect(getCollaboratorPermissionLevel).not.toHaveBeenCalled();
